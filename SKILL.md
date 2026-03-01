@@ -38,8 +38,8 @@ fetch('https://workflow-apis.brevo.com/v1/workflow/cloneScenario', {
   credentials: 'include',
   headers: {'Content-Type': 'application/json'},
   body: JSON.stringify({
-    id: 37,                    // ID del workflow a clonar
-    new_editor: true           // Siempre true
+    id: {workflowId},             // ID del workflow a clonar
+    new_editor: true              // Siempre true
   })
 })
 ```
@@ -72,16 +72,16 @@ fetch('https://workflow-apis.brevo.com/v1/workflow/update/trigger', {
   headers: {'Content-Type': 'application/json'},
   body: JSON.stringify({
     trigger_point_id: 1,
-    workflow_id: 40,               // ID del workflow
+    workflow_id: {workflowId},         // ID del workflow
     trigger_point_type: "start_workflow",
     internal_action_id: 1,
     source: "contacts",
     event_name: "added_to_lists",
     filter_data: [{
-      id: 148,                     // ID de la nueva lista
-      name: "Lead Magnet - Responsable Inscripto"
+      id: {listId},                    // ID de la lista de Brevo
+      name: "Lead Magnet - {Servicio}"
     }],
-    step_id: "__trigger__1"        // Siempre este valor
+    step_id: "__trigger__1"            // Siempre este valor
   })
 })
 ```
@@ -95,13 +95,13 @@ fetch('https://workflow-apis.brevo.com/v1/workflow/update/trigger', {
 Renombra un workflow.
 
 ```javascript
-fetch('https://workflow-apis.brevo.com/v1/workflow/40/metadata', {
+fetch(`https://workflow-apis.brevo.com/v1/workflow/${workflowId}/metadata`, {
   method: 'PUT',
   credentials: 'include',
   headers: {'Content-Type': 'application/json'},
   body: JSON.stringify({
-    workflowId: "40",              // String, no numero
-    workflow_name: "Lead Magnet - Responsable Inscripto",
+    workflowId: "{workflowId}",        // String, no numero
+    workflow_name: "Lead Magnet - {Servicio}",
     new_editor: true
   })
 })
@@ -114,7 +114,7 @@ fetch('https://workflow-apis.brevo.com/v1/workflow/40/metadata', {
 Obtiene la estructura completa de una automatizacion.
 
 ```javascript
-fetch('https://workflow-apis.brevo.com/v1/workflow/37', {
+fetch(`https://workflow-apis.brevo.com/v1/workflow/${workflowId}`, {
   method: 'GET',
   credentials: 'include'
 }).then(r => r.json())
@@ -123,20 +123,20 @@ fetch('https://workflow-apis.brevo.com/v1/workflow/37', {
 **Response:**
 ```json
 {
-  "id": 37,
-  "name": "Automatización #37",
+  "id": 1,
+  "name": "Mi Automatizacion",
   "status": "inactive",
   "triggers": [
     {
       "trigger_point_type": "start_workflow",
       "event_name": "added_to_lists",
-      "filter_data": [{"id": 147, "name": "Lead Magnet - Monotributo"}],
+      "filter_data": [{"id": 1, "name": "Mi Lista"}],
       "is_complete": true
     }
   ],
   "actions": {
-    "2": { "id": 2, "next": 3, "prev": 0, "type": "send_email", ... },
-    "3": { "id": 3, "next": 6, "prev": 2, "type": "add_delay", ... }
+    "2": { "id": 2, "next": 3, "prev": 0, "type": "send_email", "..." : "..." },
+    "3": { "id": 3, "next": 6, "prev": 2, "type": "add_delay", "..." : "..." }
   }
 }
 ```
@@ -157,7 +157,7 @@ fetch('https://workflow-apis.brevo.com/v1/workflow/37', {
 Crea un nuevo step e inserta en la cadena. Brevo re-linkea `prev/next` automaticamente.
 
 ```javascript
-fetch('https://workflow-apis.brevo.com/v1/workflow/37/step', {
+fetch(`https://workflow-apis.brevo.com/v1/workflow/${workflowId}/step`, {
   method: 'POST',
   credentials: 'include',
   headers: {'Content-Type': 'application/json'},
@@ -165,7 +165,7 @@ fetch('https://workflow-apis.brevo.com/v1/workflow/37/step', {
     type: "add_delay",          // REQUERIDO: "send_email" | "add_delay"
     prev: 3,                    // Step ID anterior
     next: 6,                    // Step ID siguiente
-    workflowId: 37,
+    workflowId: {workflowId},
     internal_action_id: 2,      // 1 para emails, 2 para delays
     source: "",                 // "" para delays, "messaging" para emails
     is_condition: true,         // true para delays, false para emails
@@ -189,15 +189,15 @@ fetch('https://workflow-apis.brevo.com/v1/workflow/37/step', {
   type: "send_email",
   prev: 3,
   next: 8,
-  workflowId: 37,
+  workflowId: {workflowId},
   internal_action_id: 1,
   source: "messaging",
   is_condition: false,
   send_email: {
-    template_id: 211,         // ID del SMTP template
+    template_id: {templateId},   // ID del SMTP template (ver seccion "Templates de Email")
     subject: "Subject del email",
-    from_name: "Francisco de Contablix",
-    from_email: "10",         // SENDER ID (no email string!)
+    from_name: "{sender_name}",
+    from_email: "{senderId}",    // SENDER ID (no email string!) — ver seccion "Sender IDs"
     preview_text: "",
     event_data: "email_no_variables",
     template_name: "nombre-referencia"
@@ -214,7 +214,7 @@ fetch('https://workflow-apis.brevo.com/v1/workflow/37/step', {
 Actualiza un step existente (config de email, delay, sender, etc).
 
 ```javascript
-fetch('https://workflow-apis.brevo.com/v1/workflow/37/step', {
+fetch(`https://workflow-apis.brevo.com/v1/workflow/${workflowId}/step`, {
   method: 'PUT',
   credentials: 'include',
   headers: {'Content-Type': 'application/json'},
@@ -223,18 +223,18 @@ fetch('https://workflow-apis.brevo.com/v1/workflow/37/step', {
     step_name: "send_email",    // Tipo del step (NO nombre display!)
     step_type: "",
     send_email: {
-      template_id: 217,
-      subject: "25% de descuento en tu monotributo por 3 meses",
-      from_name: "Francisco de Contablix",
-      from_email: "10",
+      template_id: {templateId},
+      subject: "Tu subject de email aqui",
+      from_name: "{sender_name}",
+      from_email: "{senderId}",
       preview_text: "",
       utm_campaign: "",
       custom_reply_address: "",
       event_data: "email_no_variables",
       thumbnailUrl: "https://...",
-      template_name: "Automatización #37_step_#5"
+      template_name: "Automatizacion_step_#5"
     },
-    workflowId: 37,
+    workflowId: {workflowId},
     internal_action_id: 1,
     source: "messaging"
   })
@@ -251,7 +251,7 @@ fetch('https://workflow-apis.brevo.com/v1/workflow/37/step', {
     wait_for: [{delay: "28", unit: "Days"}],
     delay_in_seconds: 2419200
   },
-  workflowId: 37,
+  workflowId: {workflowId},
   internal_action_id: 2,
   source: "",
   is_condition: true
@@ -265,16 +265,20 @@ fetch('https://workflow-apis.brevo.com/v1/workflow/37/step', {
 
 ---
 
-## Sender IDs (Contablix)
+## Sender IDs
 
-El campo `from_email` usa **Sender IDs**, no direcciones de email.
+El campo `from_email` usa **Sender IDs** (numeros), no direcciones de email.
+
+<!-- Mapea tus propios Sender IDs desde la UI de Brevo:
+     Abrir el editor de email > dropdown de remitente > inspeccionar el valor del select.
+     Cada sender verificado en tu cuenta tiene un ID numerico unico. -->
 
 | ID | Email | Nombre |
 |----|-------|--------|
-| 10 | hola@contablix.ar | Francisco de Contablix |
-| 2  | info@contablix.ar | Contablix / Estudio Online |
+| `{id}` | `tu-email@tudominio.com` | `{sender_name}` |
+| `{id}` | `otro-email@tudominio.com` | `{otro_nombre}` |
 
-Para descubrir mas sender IDs: abrir el dropdown de remitente en el editor UI y mapear.
+**Como descubrir tus Sender IDs:** Abrir el editor de un email en Brevo > dropdown de remitente > inspeccionar el valor del `<option>` seleccionado. Cada sender verificado tiene un ID numerico unico.
 
 ---
 
@@ -313,7 +317,7 @@ Formula: `delay_in_seconds = delay_value * factor` (Days=86400, Hours=3600, Minu
 ### Paso 2: Obtener estado actual
 
 ```javascript
-var wf = await fetch('https://workflow-apis.brevo.com/v1/workflow/{ID}', {
+var wf = await fetch(`https://workflow-apis.brevo.com/v1/workflow/${workflowId}`, {
   credentials: 'include'
 }).then(r => r.json());
 ```
@@ -339,7 +343,7 @@ Crear de "adentro hacia afuera" — los steps intermedios primero, porque POST r
 ### Paso 5: Verificar
 
 ```javascript
-var final = await fetch('https://workflow-apis.brevo.com/v1/workflow/{ID}', {
+var final = await fetch(`https://workflow-apis.brevo.com/v1/workflow/${workflowId}`, {
   credentials: 'include'
 }).then(r => r.json());
 // Recorrer cadena: empezar en step con prev=0, seguir .next hasta next=0
@@ -354,41 +358,37 @@ Los emails de automatizacion usan templates SMTP de Brevo. Al crear un step de e
 - Si lo haces desde la UI, Brevo crea una **copia** del template (nuevo ID)
 - Desde la API, podes apuntar al template original sin crear copia
 
-### Templates SMTP relevantes (Lead Magnet Monotributo)
+<!-- Para obtener tus template IDs:
+     1. Hacer GET /v1/workflow/{workflowId} de un workflow existente
+     2. Cada step de tipo "send_email" contiene el campo send_email.template_id
+     3. Tambien podes ver los templates SMTP en Brevo > Campaigns > Templates -->
 
-| Template ID | Nombre | Email |
-|-------------|--------|-------|
-| 210 | lead-mono-bienvenida | Email 1 |
-| 211 | lead-mono-contenido-cruzado | Email 2 |
-| 212 | lead-mono-historia | Email 3 |
-| 213 | lead-mono-cupon | Email 4 |
-| 215 | Copia de #210 (automatizacion) | Email 1 en workflow |
-| 216 | Copia de #212 (automatizacion) | Email 3 en workflow |
-| 217 | Copia de #213 (automatizacion) | Email 4 en workflow |
+Los template IDs son especificos de cada cuenta de Brevo. Usa GET sobre un workflow existente para descubrir los IDs de tus templates, o revisalos en la seccion Campaigns > Templates de la UI.
 
 ---
 
-## Listas de Brevo (Lead Magnets)
+## Listas de Brevo
 
-| Servicio | Lista ID | Nombre |
-|----------|----------|--------|
-| monotributo | 147 | Lead Magnet - Monotributo |
-| responsable-inscripto | 148 | Lead Magnet - Responsable Inscripto |
-| ecommerce | 149 | Lead Magnet - E-commerce |
-| ingresos-brutos | 150 | Lead Magnet - Ingresos Brutos |
-| convenio-multilateral | 151 | Lead Magnet - Convenio Multilateral |
-| cripto | 152 | Lead Magnet - Cripto |
-| economia-conocimiento | 153 | Lead Magnet - Economia del Conocimiento |
-| sociedades | 154 | Lead Magnet - Sociedades |
+Las listas se usan como trigger de los workflows (evento "added_to_lists"). Cada lista tiene un ID numerico.
+
+<!-- Para descubrir tus listas:
+     - UI: Brevo > Contacts > Lists
+     - API publica: GET https://api.brevo.com/v3/contacts/lists
+     - Tambien aparecen en el GET de un workflow existente (filter_data del trigger) -->
 
 Para crear nuevas listas via API publica:
 ```bash
 curl -X POST "https://api.brevo.com/v3/contacts/lists" \
   -H "api-key: $BREVO_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"name": "Lead Magnet - [Servicio]", "folderId": 1}'
+  -d '{"name": "Lead Magnet - {Servicio}", "folderId": {folderId}}'
 ```
-(folderId 1 = carpeta "Suscripciones")
+
+Para listar las listas existentes:
+```bash
+curl -X GET "https://api.brevo.com/v3/contacts/lists?limit=50&offset=0" \
+  -H "api-key: $BREVO_API_KEY"
+```
 
 ---
 
